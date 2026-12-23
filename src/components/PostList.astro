@@ -1,0 +1,108 @@
+---
+import { postUrl, sections, type Post, type Section } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+  section?: Section;
+}
+
+const { posts, section } = Astro.props;
+const categories = [...new Set(posts.map(({ data }) => data.category))].sort((a, b) => a.localeCompare(b, 'es'));
+const difficulties = ['Inicial', 'Intermedia', 'Avanzada'].filter(
+  (difficulty) => posts.some(({ data }) => data.difficulty === difficulty),
+);
+---
+<section aria-label="Publicaciones">
+  <div class="filter-bar">
+    <nav class="type-nav" aria-label="Tipo de publicación">
+      <a href="/" aria-current={section ? undefined : 'page'}>Todas</a>
+      {Object.entries(sections).map(([key, { path, label }]) => (
+        <a href={`/${path}/`} aria-current={section === key ? 'page' : undefined}>{label}</a>
+      ))}
+    </nav>
+    <div class="select-filters" id="filtros" hidden>
+      <div>
+        <label class="sr-only" for="categoria">Categoría</label>
+        <select id="categoria">
+          <option value="">Categoría</option>
+          {categories.map((category) => <option>{category}</option>)}
+        </select>
+      </div>
+      <div>
+        <label class="sr-only" for="dificultad">Dificultad</label>
+        <select id="dificultad">
+          <option value="">Dificultad</option>
+          {difficulties.map((difficulty) => <option>{difficulty}</option>)}
+        </select>
+      </div>
+    </div>
+  </div>
+  <p class="sr-only" role="status" id="resultados"></p>
+  <ul class="post-list" id="publicaciones">
+    {posts.map((post) => (
+      <li data-category={post.data.category} data-difficulty={post.data.difficulty}>
+        <a class="post-link" href={postUrl(post)}>
+          <div>
+            <h2>{post.data.title}</h2>
+            <p class="meta">
+              {post.data.category} <span aria-hidden="true">·</span> {post.data.difficulty}
+              {post.data.example && <><span aria-hidden="true"> · </span>Ejemplo ficticio</>}
+            </p>
+          </div>
+          <span class="post-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="empty-state" id="sin-resultados" hidden={posts.length > 0}>
+    {posts.length === 0 ? 'Todavía no hay publicaciones.' : 'No hay publicaciones con estos filtros.'}
+  </p>
+</section>
+
+<script>
+  const filters = document.querySelector('#filtros');
+  const category = document.querySelector<HTMLSelectElement>('#categoria');
+  const difficulty = document.querySelector<HTMLSelectElement>('#dificultad');
+  const posts = document.querySelectorAll<HTMLLIElement>('#publicaciones li');
+  const empty = document.querySelector<HTMLElement>('#sin-resultados');
+  const status = document.querySelector('#resultados');
+
+  if (filters && category && difficulty && empty && status && posts.length > 0) {
+    const fields = [category, difficulty];
+
+    const applyFilters = () => {
+      let count = 0;
+      for (const post of posts) {
+        post.hidden = fields.some((field) => {
+          const value = field === category ? post.dataset.category : post.dataset.difficulty;
+          return field.value !== '' && field.value !== value;
+        });
+        if (!post.hidden) count += 1;
+      }
+      empty.hidden = count > 0;
+      status.textContent = count === 1 ? '1 publicación' : `${count} publicaciones`;
+    };
+
+    function readFilters() {
+      const params = new URLSearchParams(window.location.search);
+      for (const field of fields) {
+        field.value = params.get(field.id) ?? '';
+        if (field.selectedIndex === -1) field.selectedIndex = 0;
+      }
+      applyFilters();
+    }
+
+    filters.addEventListener('change', () => {
+      const url = new URL(window.location.href);
+      for (const field of fields) {
+        if (field.value) url.searchParams.set(field.id, field.value);
+        else url.searchParams.delete(field.id);
+      }
+      window.history.replaceState(null, '', url);
+      applyFilters();
+    });
+    window.addEventListener('pageshow', readFilters);
+    readFilters();
+    filters.removeAttribute('hidden');
+  }
+</script>

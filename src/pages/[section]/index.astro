@@ -1,0 +1,14 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Listing from '../../layouts/Listing.astro';
+import { sections, type Section } from '../../lib/posts';
+
+export const getStaticPaths = (() =>
+  (Object.keys(sections) as Section[]).map((section) => ({
+    params: { section: sections[section].path },
+    props: { section },
+  }))) satisfies GetStaticPaths;
+
+const { section } = Astro.props;
+---
+<Listing {section} />

@@ -1,0 +1,25 @@
+---
+import Base from './Base.astro';
+import PostList from '../components/PostList.astro';
+import { getPosts, sections, type Section } from '../lib/posts';
+
+interface Props {
+  section?: Section;
+}
+
+const { section } = Astro.props;
+const posts = await getPosts(section);
+const title = section ? sections[section].label : 'Notas del laboratorio.';
+const description = section === 'writeups'
+  ? 'Lecciones de ejercicios retirados y retos ficticios.'
+  : section === 'articles'
+    ? 'Artículos sobre seguridad web y aprendizaje.'
+    : 'Write-ups, lecciones y reflexiones sobre ciberseguridad.';
+---
+<Base title={`${title} | sh4dow / blog`} description={description}>
+  <section class="hero" aria-labelledby="titulo">
+    <h1 id="titulo">{title}</h1>
+    <p>{description}</p>
+  </section>
+  <PostList {posts} {section} />
+</Base>
