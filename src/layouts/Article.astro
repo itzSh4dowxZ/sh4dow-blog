@@ -1,0 +1,49 @@
+---
+import { render } from 'astro:content';
+import Base from './Base.astro';
+import { formatDate, sections, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { data } = post;
+const { Content, headings } = await render(post);
+const toc = headings.filter(({ depth }) => depth === 2 || depth === 3);
+---
+<Base title={`${data.title} | sh4dow / blog`} description={data.description} type="article" published={data.date} noindex={data.example}>
+  <a class="back-link" href="/"><span aria-hidden="true">←</span> Todas las publicaciones</a>
+  <article class="reading">
+    <header class="article-header">
+      {data.example && <p class="meta example-label">Ejemplo ficticio</p>}
+      <h1>{data.title}</h1>
+      <p class="meta">
+        {sections[post.collection].label}<span class="meta-separator" aria-hidden="true">·</span>
+        {data.category}<span class="meta-separator" aria-hidden="true">·</span>
+        {data.difficulty}<span class="meta-separator" aria-hidden="true">·</span>
+        <time datetime={data.date}>{formatDate(data.date)}</time>
+      </p>
+      <p class="article-description">{data.description}</p>
+    </header>
+    {toc.length > 0 && (
+      <nav class="toc" aria-labelledby="indice">
+        <p class="meta" id="indice">En esta página</p>
+        <ul>
+          {toc.map(({ depth, slug, text }) => (
+            <li class:list={{ 'toc-subheading': depth === 3 }}>
+              <a href={`#${slug}`}>{text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    <div class="prose"><Content /></div>
+    <footer class="article-footer">
+      <ul aria-label="Etiquetas">
+        {data.tags.map((tag) => <li>{tag}</li>)}
+      </ul>
+      <a class="back-link" href="/"><span aria-hidden="true">←</span> Volver a las publicaciones</a>
+    </footer>
+  </article>
+</Base>

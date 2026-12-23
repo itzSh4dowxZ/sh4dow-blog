@@ -1,0 +1,17 @@
+---
+import { sections } from '../lib/posts';
+
+const { pathname } = Astro.url;
+---
+<header class="site-header">
+  <a class="brand" href="/" aria-label="sh4dow / blog, portada">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span><strong>sh4dow</strong> / blog</span>
+  </a>
+  <nav aria-label="Navegación principal">
+    {Object.values(sections).map(({ path, label }) => (
+      <a href={`/${path}/`} aria-current={pathname === `/${path}/` ? 'page' : undefined}>{label}</a>
+    ))}
+    <a href="https://sh4dow-portfolio.vercel.app/">Portfolio <span class="external-icon" aria-hidden="true"></span></a>
+  </nav>
+</header>
